@@ -1,0 +1,131 @@
+// RED SKILLS
+// (0, 0) = where the robot starts, 0 deg = facing the red alliance goal
+// +X = to the robot's right, +Y = straight ahead
+// claw: 35 = open / release, -60 = close / grab
+void autonomous() {
+    // Starting position, facing the Alliance Goal
+    chassis.setPose(0, 0, 0);
+
+    // ================= TOGGLE =================
+    // The toggle will be flipped with a motor, so nothing to drive here yet.
+    // (Old drive-into-the-toggle block removed to save time.)
+
+    // ================= 1. PRELOAD -> RED GOAL 1 (pin 1) =================
+    left_bar_motor.move_absolute(500, 60);
+    right_bar_motor.move_absolute(500, 60);
+    chassis.moveToPoint(0, 29, 2500, {.maxSpeed = 90});
+    chassis.waitUntilDone();
+    claw_motor.move(35);
+    pros::delay(300);
+    claw_motor.move_velocity(0);
+    left_bar_motor.move_absolute(0, 60);
+    right_bar_motor.move_absolute(0, 60);
+
+    // ================= 2. WALL PIN -> RED GOAL 1 (pin 2) =================
+    // Back straight out of the goal first (forwards = false), then turn away
+    chassis.moveToPoint(0, 14, 1500, {.forwards = false, .maxSpeed = 60});
+    chassis.waitUntilDone();
+    chassis.moveToPoint(-26, 10, 2500, {.maxSpeed = 80});
+    chassis.waitUntilDone();
+    claw_motor.move(-60);
+    pros::delay(300);
+    chassis.moveToPoint(0, 20, 2500, {.maxSpeed = 80});
+    chassis.waitUntilDone();
+    left_bar_motor.move_absolute(800, 60);
+    right_bar_motor.move_absolute(800, 60);
+    chassis.moveToPoint(0, 29, 2500, {.maxSpeed = 75});
+    chassis.waitUntilDone();
+    claw_motor.move(35);
+    pros::delay(300);
+    claw_motor.move_velocity(0);
+    left_bar_motor.move_absolute(0, 60);
+    right_bar_motor.move_absolute(0, 60);
+
+    // ================= 3. LOADER -> RED GOAL 1 (pin 3) =================
+    chassis.moveToPoint(-18, 8, 2500, {.maxSpeed = 90});
+    chassis.waitUntilDone();
+    chassis.moveToPoint(-32, 0, 2500, {.maxSpeed = 70});
+    chassis.waitUntilDone();
+    claw_motor.move(-60);
+    pros::delay(300);
+    chassis.moveToPoint(-8, 16, 2500, {.maxSpeed = 90});
+    chassis.waitUntilDone();
+    left_bar_motor.move_absolute(1100, 60);
+    right_bar_motor.move_absolute(1100, 60);
+    chassis.moveToPoint(0, 29, 2500, {.maxSpeed = 75});
+    chassis.waitUntilDone();
+    claw_motor.move(35);
+    pros::delay(300);
+    claw_motor.move_velocity(0);
+    left_bar_motor.move_absolute(0, 60);
+    right_bar_motor.move_absolute(0, 60);
+
+    // ================= 4. LOADER -> RED GOAL 1 (pin 4, top) =================
+    chassis.moveToPoint(-18, 8, 2500, {.maxSpeed = 90});
+    chassis.waitUntilDone();
+    chassis.moveToPoint(-32, 0, 2500, {.maxSpeed = 70});
+    chassis.waitUntilDone();
+    claw_motor.move(-60);
+    pros::delay(300);
+    chassis.moveToPoint(-8, 16, 2500, {.maxSpeed = 90});
+    chassis.waitUntilDone();
+    left_bar_motor.move_absolute(1400, 60);
+    right_bar_motor.move_absolute(1400, 60);
+    chassis.moveToPoint(0, 29, 2500, {.maxSpeed = 75});
+    chassis.waitUntilDone();
+    claw_motor.move(35);
+    pros::delay(300);
+    claw_motor.move_velocity(0);
+    left_bar_motor.move_absolute(0, 60);
+    right_bar_motor.move_absolute(0, 60);
+
+    // ================= 5. LOADER -> OTHER RED GOAL (pin 1) =================
+    chassis.moveToPoint(-18, 8, 2500, {.maxSpeed = 90});
+    chassis.waitUntilDone();
+    chassis.moveToPoint(-32, 0, 2500, {.maxSpeed = 70});
+    chassis.waitUntilDone();
+    claw_motor.move(-60);
+    pros::delay(300);
+    chassis.moveToPoint(0, 40, 2500, {.maxSpeed = 100});
+    chassis.waitUntilDone();
+    left_bar_motor.move_absolute(500, 60);
+    right_bar_motor.move_absolute(500, 60);
+    chassis.moveToPoint(5, 97, 3000, {.maxSpeed = 75});
+    chassis.waitUntilDone();
+    claw_motor.move(35);
+    pros::delay(300);
+    claw_motor.move_velocity(0);
+    left_bar_motor.move_absolute(0, 60);
+    right_bar_motor.move_absolute(0, 60);
+
+    // ================= 6. LOADER -> OTHER RED GOAL (pin 2) =================
+    // Back straight out of the goal first (forwards = false)
+    chassis.moveToPoint(4, 85, 1500, {.forwards = false, .maxSpeed = 60});
+    chassis.waitUntilDone();
+    chassis.moveToPoint(-32, 0, 3000, {.maxSpeed = 100});
+    chassis.waitUntilDone();
+    claw_motor.move(-60);
+    pros::delay(300);
+    chassis.moveToPoint(-8, 40, 2500, {.maxSpeed = 100});
+    chassis.waitUntilDone();
+    left_bar_motor.move_absolute(800, 60);
+    right_bar_motor.move_absolute(800, 60);
+    chassis.moveToPoint(5, 97, 3000, {.maxSpeed = 75});
+    chassis.waitUntilDone();
+    claw_motor.move(35);
+    pros::delay(300);
+    claw_motor.move_velocity(0);
+    left_bar_motor.move_absolute(0, 60);
+    right_bar_motor.move_absolute(0, 60);
+
+    // ================= 7. GO AROUND THE GOAL, TOGGLE, PARK =================
+    chassis.moveToPoint(24, 96, 2500, {.maxSpeed = 100});
+    chassis.waitUntilDone();
+    chassis.moveToPoint(30, 96, 2000, {.maxSpeed = 60});
+    chassis.waitUntilDone();
+    chassis.moveToPoint(45, 77, 4000, {.maxSpeed = 100});
+    chassis.waitUntilDone();
+
+    // Stop anything that is still moving before driver control starts
+    chassis.cancelAllMotions();
+}
