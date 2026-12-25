@@ -1,0 +1,87 @@
+// RED MATCH AUTON - 15 SECONDS
+// (0, 0) = where the robot starts, 0 deg = facing the red alliance goal
+// +X = to the robot's right, +Y = straight ahead
+// claw: 35 = open / release, -60 = close / grab
+// Every point below is a PLACEHOLDER - tune it on the real field.
+void autonomous() {
+    // Starting position, facing the red goal
+    chassis.setPose(0, 0, 0);
+
+    // ================= TOGGLE =================
+    // Reverse into the red toggle beside the start, then drive forward again
+    chassis.moveToPoint(-4, -10, 1500, {.forwards = false, .maxSpeed = 55});
+    chassis.waitUntilDone();
+    chassis.moveToPoint(-4, -15, 1200, {.forwards = false, .maxSpeed = 60});
+    chassis.waitUntilDone();
+    chassis.moveToPoint(-4, -3, 2000, {.maxSpeed = 90});
+    chassis.waitUntilDone();
+
+    // ================= 1. PRELOAD -> RED GOAL (pin 1) =================
+    left_bar_motor.move_absolute(500, 100);
+    right_bar_motor.move_absolute(500, 100);
+    chassis.moveToPoint(0, 29, 2500, {.maxSpeed = 90});
+    chassis.waitUntilDone();
+    claw_motor.move(35);
+    pros::delay(300);
+    claw_motor.move_velocity(0);
+    left_bar_motor.move_absolute(0, 100);
+    right_bar_motor.move_absolute(0, 100);
+
+    // ================= 2. WALL PIN -> RED GOAL (pin 2) =================
+    // Back straight out of the goal first (forwards = false), then turn away
+    chassis.moveToPoint(0, 14, 1500, {.forwards = false, .maxSpeed = 60});
+    chassis.waitUntilDone();
+    chassis.moveToPoint(-14, 24, 2500, {.maxSpeed = 80});
+    chassis.waitUntilDone();
+    claw_motor.move(-60);
+    pros::delay(300);
+    left_bar_motor.move_absolute(800, 100);
+    right_bar_motor.move_absolute(800, 100);
+    chassis.moveToPoint(0, 29, 2500, {.maxSpeed = 80});
+    chassis.waitUntilDone();
+    pros::delay(500);  // let the lift finish rising
+    claw_motor.move(35);
+    pros::delay(300);
+    claw_motor.move_velocity(0);
+    left_bar_motor.move_absolute(0, 100);
+    right_bar_motor.move_absolute(0, 100);
+
+    // ================= 3. YELLOW PIN ON LINE -> RED GOAL (pin 3) =================
+    chassis.moveToPoint(0, 14, 1500, {.forwards = false, .maxSpeed = 60});
+    chassis.waitUntilDone();
+    chassis.moveToPoint(7, 11, 2500, {.maxSpeed = 70});
+    chassis.waitUntilDone();
+    claw_motor.move(-60);
+    pros::delay(300);
+    left_bar_motor.move_absolute(1100, 100);
+    right_bar_motor.move_absolute(1100, 100);
+    chassis.moveToPoint(0, 29, 2500, {.maxSpeed = 80});
+    chassis.waitUntilDone();
+    pros::delay(700);  // let the lift finish rising
+    claw_motor.move(35);
+    pros::delay(300);
+    claw_motor.move_velocity(0);
+    left_bar_motor.move_absolute(0, 100);
+    right_bar_motor.move_absolute(0, 100);
+
+    // ================= 4. YELLOW PIN ON LINE -> RED GOAL (pin 4, top) =================
+    chassis.moveToPoint(0, 14, 1500, {.forwards = false, .maxSpeed = 60});
+    chassis.waitUntilDone();
+    chassis.moveToPoint(25, 39, 2500, {.maxSpeed = 95});
+    chassis.waitUntilDone();
+    claw_motor.move(-60);
+    pros::delay(300);
+    left_bar_motor.move_absolute(1400, 100);
+    right_bar_motor.move_absolute(1400, 100);
+    chassis.moveToPoint(0, 29, 2500, {.maxSpeed = 85});
+    chassis.waitUntilDone();
+    pros::delay(1000);  // let the lift finish rising
+    claw_motor.move(35);
+    pros::delay(300);
+    claw_motor.move_velocity(0);
+    left_bar_motor.move_absolute(0, 100);
+    right_bar_motor.move_absolute(0, 100);
+
+    // Stop anything that is still moving before driver control starts
+    chassis.cancelAllMotions();
+}
