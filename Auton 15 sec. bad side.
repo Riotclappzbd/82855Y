@@ -1,0 +1,77 @@
+// RED MATCH AUTON - 15 SECONDS (bottom-left start, scoring in the brown-circled goal)
+//
+// START: robot centre is the red square at the bottom-left of the field, white
+// triangle pointing up, so 0 deg = +Y = straight up the field.
+// (0, 0) = robot centre at the start. +Y = forward (up the field), +X = right.
+//
+// Field anchor (official Override GPS, mm, origin = field centre):
+//   start pose         = (-1412, -1236) mm, heading 0 deg
+//   yellow pin on line = (-600, -600)   mm  -> robot frame (32.0, 25.0)
+//   red goal 2 (brown) = (-600, -1200)  mm  -> robot frame (32.0, 1.4)
+//   bottom wall pin    = (-600, -1745)  mm  -> robot frame (32.0, -20.1)
+// Robot frame = field frame shifted by the start (no rotation, heading 0).
+// Every stop point is 8 inches short of the object (robot centre to claw).
+// Change 8 if your claw sits further out.
+// claw: 35 = open / release, -60 = close / grab
+void autonomous() {
+    chassis.setPose(0, 0, 0);
+
+    // ================= 1. YELLOW PIN ON LINE -> RED GOAL 2 (pin 1) =================
+    // Follow the blue line: point "0" first, then the "intake" stop point
+    chassis.moveToPoint(13.7, 13.9, 2000, {.maxSpeed = 85});
+    chassis.waitUntilDone();
+    chassis.moveToPoint(25.9, 19.9, 2000, {.maxSpeed = 60});
+    chassis.waitUntilDone();
+    claw_motor.move(-60);
+    pros::delay(300);
+    left_bar_motor.move_absolute(500, 100);
+    right_bar_motor.move_absolute(500, 100);
+    // Swing in front of the goal so the last move is straight south
+    chassis.moveToPoint(32.0, 16.0, 1500, {.maxSpeed = 70});
+    chassis.waitUntilDone();
+    chassis.moveToPoint(32.0, 9.4, 1500, {.maxSpeed = 60});
+    chassis.waitUntilDone();
+    pros::delay(500);  // let the lift finish rising
+    claw_motor.move(35);
+    pros::delay(300);
+    claw_motor.move_velocity(0);
+    left_bar_motor.move_absolute(0, 100);
+    right_bar_motor.move_absolute(0, 100);
+
+    // ================= 2. BOTTOM WALL PIN -> RED GOAL 2 (pin 2) =================
+    // Straight south, 8" short of the bottom-wall pin at (-600, -1745)
+    chassis.moveToPoint(32.0, -12.1, 2000, {.maxSpeed = 70});
+    chassis.waitUntilDone();
+    claw_motor.move(-60);
+    pros::delay(300);
+    left_bar_motor.move_absolute(800, 100);
+    right_bar_motor.move_absolute(800, 100);
+    // Reverse back north, still facing the goal
+    chassis.moveToPoint(32.0, 9.4, 2000, {.forwards = false, .maxSpeed = 70});
+    chassis.waitUntilDone();
+    pros::delay(500);  // let the lift finish rising
+    claw_motor.move(35);
+    pros::delay(300);
+    claw_motor.move_velocity(0);
+    left_bar_motor.move_absolute(0, 100);
+    right_bar_motor.move_absolute(0, 100);
+
+    // ================= 3. BOTTOM WALL PIN -> RED GOAL 2 (pin 3, top) =================
+    chassis.moveToPoint(32.0, -12.1, 2000, {.maxSpeed = 70});
+    chassis.waitUntilDone();
+    claw_motor.move(-60);
+    pros::delay(300);
+    left_bar_motor.move_absolute(1100, 100);
+    right_bar_motor.move_absolute(1100, 100);
+    chassis.moveToPoint(32.0, 9.4, 2000, {.forwards = false, .maxSpeed = 70});
+    chassis.waitUntilDone();
+    pros::delay(700);  // let the lift finish rising
+    claw_motor.move(35);
+    pros::delay(300);
+    claw_motor.move_velocity(0);
+    left_bar_motor.move_absolute(0, 100);
+    right_bar_motor.move_absolute(0, 100);
+
+    // Stop anything that is still moving before driver control starts
+    chassis.cancelAllMotions();
+}
