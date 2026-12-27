@@ -1,0 +1,263 @@
+#include "main.h"
+#include "lemlib/api.hpp"
+
+// The devices are defined once in src/devices.h, which main.cpp includes.
+extern lemlib::Chassis chassis;
+extern pros::Motor claw_motor;
+extern pros::Motor left_bar_motor;
+extern pros::Motor right_bar_motor;
+
+// RED SKILLS AUTON - 60 SECONDS - 108 POINT ROUTE
+// (8 yellow pin halves 80 + 4 red field pins 20 + midfield park 8 = 108)
+//
+// ROBOT:
+//   Drivetrain : 6-wheel, 2.75" omnis x4 + 2 traction wheels, 4 x blue 11W (200 rpm) -> runs up to 100%
+//   Lift       : DR4B, 2 x red 11W -> 150 rpm, stack heights tuned per pin (500, 800, 1150 ... 2900)
+//   Claw       : 1 x 5.5W red cartridge -> 35 = open / release, -60 = close / grab
+//   Loader grab: every loader pickup is held as a PIN + CUP combo, so the goal stack nests
+//                 pin, cup, pin, cup ... -> every yellow pin half counts even in strict SC2/SC3 scoring
+//
+// FRAME: chassis.setPose(0, 0, 0). (0, 0) = robot centre at the start, 0 deg = +Y (up the field).
+// Field anchor (official Override GPS, mm, origin = field centre):
+//   start pose          = (-1562, 0) mm, heading 148.9 deg -> field inches (-61.5, 0.0)
+//   left toggle         = (-1780, 0)     mm -> robot frame (2.6, -1.6)        push pose
+//   left-top loader     = (-1740, 1490)  mm -> robot frame (29.21, 42.90)     pickup pose (claw over loader)
+//   red goal 1          = (-1200, -600)  mm -> robot frame (7.08, 31.30)      score pose (claw over goal)
+//   lineup behind goal  = robot frame (17.71, 36.87)
+//   red crosses (field) = (-600,600) (-1200,1200) (600,-600) (1200,-1200) mm  (4 red pins, 5 pts each)
+//   neutral goals       = (-1200,600) (-600,1200) (600,-1200) mm              (receive the red pins)
+//   park (midfield)     = robot frame (-55.71, 49.95) -> field (12, -14)
+//
+// PART A (red goal 1): loader <-> goal is ONE straight line (bearing 31.2 deg field = -117.7 deg robot frame)
+//   each cycle: pivot -> drive 25" to loader -> grab pin+cup -> reverse 25" -> turn -> release
+// PART B (red pins): grab each cross pin, carry to the closest neutral goal, straight 10" final approach
+// PART C: park in the Midfield (+8)
+// Score: SIMPLE (every pin counts) = 108   STRICT (cups between pins) = 103
+void autonomous() {
+    chassis.setPose(0, 0, 0);
+
+    // ================= 1. PUSH THE LEFT TOGGLE (owns the left quadrant) =================
+    chassis.moveToPoint(2.6, -1.6, 1200, {.maxSpeed = 35});
+    chassis.waitUntilDone();
+    left_bar_motor.move_absolute(500, 150);
+    right_bar_motor.move_absolute(500, 150);
+
+    // ================= 2. PRELOAD -> RED GOAL 1 (yellow pin half 1) =================
+    chassis.moveToPoint(17.71, 36.87, 2000, {.maxSpeed = 90});
+    chassis.waitUntilDone();
+    chassis.moveToPoint(7.08, 31.3, 1500, {.maxSpeed = 60});
+    chassis.waitUntilDone();
+    pros::delay(400);  // let the DR4B finish the first lift
+    claw_motor.move(35);
+    pros::delay(300);
+    claw_motor.move_velocity(0);
+    left_bar_motor.move_absolute(0, 150);
+    right_bar_motor.move_absolute(0, 150);
+
+    // ================= 3. LOADER -> RED GOAL 1 (yellow pin half 2) =================
+    chassis.moveToPoint(29.21, 42.9, 2200, {.maxSpeed = 95});
+    chassis.waitUntilDone();
+    claw_motor.move(-60);
+    pros::delay(300);
+    left_bar_motor.move_absolute(800, 150);
+    right_bar_motor.move_absolute(800, 150);
+    chassis.moveToPoint(7.08, 31.3, 2200, {.forwards = false, .maxSpeed = 95});
+    chassis.waitUntilDone();
+    chassis.turnToHeading(-117.7, 1500);
+    chassis.waitUntilDone();
+    pros::delay(250);
+    claw_motor.move(35);
+    pros::delay(300);
+    claw_motor.move_velocity(0);
+    left_bar_motor.move_absolute(0, 150);
+    right_bar_motor.move_absolute(0, 150);
+
+    // ================= 4. LOADER -> RED GOAL 1 (yellow pin half 3) =================
+    chassis.moveToPoint(29.21, 42.9, 2200, {.maxSpeed = 95});
+    chassis.waitUntilDone();
+    claw_motor.move(-60);
+    pros::delay(300);
+    left_bar_motor.move_absolute(1150, 150);
+    right_bar_motor.move_absolute(1150, 150);
+    chassis.moveToPoint(7.08, 31.3, 2200, {.forwards = false, .maxSpeed = 95});
+    chassis.waitUntilDone();
+    chassis.turnToHeading(-117.7, 1500);
+    chassis.waitUntilDone();
+    pros::delay(250);
+    claw_motor.move(35);
+    pros::delay(300);
+    claw_motor.move_velocity(0);
+    left_bar_motor.move_absolute(0, 150);
+    right_bar_motor.move_absolute(0, 150);
+
+    // ================= 5. LOADER -> RED GOAL 1 (yellow pin half 4) =================
+    chassis.moveToPoint(29.21, 42.9, 2200, {.maxSpeed = 95});
+    chassis.waitUntilDone();
+    claw_motor.move(-60);
+    pros::delay(300);
+    left_bar_motor.move_absolute(1500, 150);
+    right_bar_motor.move_absolute(1500, 150);
+    chassis.moveToPoint(7.08, 31.3, 2200, {.forwards = false, .maxSpeed = 95});
+    chassis.waitUntilDone();
+    chassis.turnToHeading(-117.7, 1500);
+    chassis.waitUntilDone();
+    pros::delay(250);
+    claw_motor.move(35);
+    pros::delay(300);
+    claw_motor.move_velocity(0);
+    left_bar_motor.move_absolute(0, 150);
+    right_bar_motor.move_absolute(0, 150);
+
+    // ================= 6. LOADER -> RED GOAL 1 (yellow pin half 5) =================
+    chassis.moveToPoint(29.21, 42.9, 2200, {.maxSpeed = 95});
+    chassis.waitUntilDone();
+    claw_motor.move(-60);
+    pros::delay(300);
+    left_bar_motor.move_absolute(1850, 150);
+    right_bar_motor.move_absolute(1850, 150);
+    chassis.moveToPoint(7.08, 31.3, 2200, {.forwards = false, .maxSpeed = 95});
+    chassis.waitUntilDone();
+    chassis.turnToHeading(-117.7, 1500);
+    chassis.waitUntilDone();
+    pros::delay(250);
+    claw_motor.move(35);
+    pros::delay(300);
+    claw_motor.move_velocity(0);
+    left_bar_motor.move_absolute(0, 150);
+    right_bar_motor.move_absolute(0, 150);
+
+    // ================= 7. LOADER -> RED GOAL 1 (yellow pin half 6) =================
+    chassis.moveToPoint(29.21, 42.9, 2200, {.maxSpeed = 95});
+    chassis.waitUntilDone();
+    claw_motor.move(-60);
+    pros::delay(300);
+    left_bar_motor.move_absolute(2200, 150);
+    right_bar_motor.move_absolute(2200, 150);
+    chassis.moveToPoint(7.08, 31.3, 2200, {.forwards = false, .maxSpeed = 95});
+    chassis.waitUntilDone();
+    chassis.turnToHeading(-117.7, 1500);
+    chassis.waitUntilDone();
+    pros::delay(250);
+    claw_motor.move(35);
+    pros::delay(300);
+    claw_motor.move_velocity(0);
+    left_bar_motor.move_absolute(0, 150);
+    right_bar_motor.move_absolute(0, 150);
+
+    // ================= 8. LOADER -> RED GOAL 1 (yellow pin half 7) =================
+    chassis.moveToPoint(29.21, 42.9, 2200, {.maxSpeed = 95});
+    chassis.waitUntilDone();
+    claw_motor.move(-60);
+    pros::delay(300);
+    left_bar_motor.move_absolute(2550, 150);
+    right_bar_motor.move_absolute(2550, 150);
+    chassis.moveToPoint(7.08, 31.3, 2200, {.forwards = false, .maxSpeed = 95});
+    chassis.waitUntilDone();
+    chassis.turnToHeading(-117.7, 1500);
+    chassis.waitUntilDone();
+    pros::delay(250);
+    claw_motor.move(35);
+    pros::delay(300);
+    claw_motor.move_velocity(0);
+    left_bar_motor.move_absolute(0, 150);
+    right_bar_motor.move_absolute(0, 150);
+
+    // ================= 9. LOADER -> RED GOAL 1 (yellow pin half 8, top) =================
+    chassis.moveToPoint(29.21, 42.9, 2200, {.maxSpeed = 95});
+    chassis.waitUntilDone();
+    claw_motor.move(-60);
+    pros::delay(300);
+    left_bar_motor.move_absolute(2900, 150);
+    right_bar_motor.move_absolute(2900, 150);
+    chassis.moveToPoint(7.08, 31.3, 2200, {.forwards = false, .maxSpeed = 95});
+    chassis.waitUntilDone();
+    chassis.turnToHeading(-117.7, 1500);
+    chassis.waitUntilDone();
+    pros::delay(250);
+    claw_motor.move(35);
+    pros::delay(300);
+    claw_motor.move_velocity(0);
+    left_bar_motor.move_absolute(0, 150);
+    right_bar_motor.move_absolute(0, 150);
+
+    // ================= 10. RED CROSS (-600,600) -> NEUTRAL GOAL (-1200,600) =================
+    chassis.moveToPoint(-37.83, 3.55, 3000, {.maxSpeed = 95});
+    chassis.waitUntilDone();
+    claw_motor.move(-60);
+    pros::delay(300);
+    left_bar_motor.move_absolute(500, 150);
+    right_bar_motor.move_absolute(500, 150);
+    chassis.moveToPoint(-15.11, 2.55, 2500, {.maxSpeed = 95});
+    chassis.waitUntilDone();
+    chassis.moveToPoint(-20.28, -6.01, 1500, {.maxSpeed = 70});
+    chassis.waitUntilDone();
+    pros::delay(250);
+    claw_motor.move(35);
+    pros::delay(300);
+    claw_motor.move_velocity(0);
+    left_bar_motor.move_absolute(0, 150);
+    right_bar_motor.move_absolute(0, 150);
+
+    // ================= 11. RED CROSS (-1200,1200) -> NEUTRAL GOAL (-600,1200) =================
+    chassis.moveToPoint(-32.48, -26.24, 1500, {.maxSpeed = 80});
+    chassis.waitUntilDone();
+    claw_motor.move(-60);
+    pros::delay(300);
+    left_bar_motor.move_absolute(500, 150);
+    right_bar_motor.move_absolute(500, 150);
+    chassis.moveToPoint(-41.43, -30.19, 2500, {.maxSpeed = 95});
+    chassis.waitUntilDone();
+    chassis.moveToPoint(-49.99, -25.02, 1500, {.maxSpeed = 70});
+    chassis.waitUntilDone();
+    pros::delay(250);
+    claw_motor.move(35);
+    pros::delay(300);
+    claw_motor.move_velocity(0);
+    left_bar_motor.move_absolute(0, 150);
+    right_bar_motor.move_absolute(0, 150);
+
+    // ================= 12. RED CROSS (600,-600) -> NEUTRAL GOAL (600,-1200) =================
+    chassis.moveToPoint(-69.97, 48.78, 3000, {.maxSpeed = 95});
+    chassis.waitUntilDone();
+    chassis.moveToPoint(-64.81, 57.34, 1500, {.maxSpeed = 70});
+    chassis.waitUntilDone();
+    claw_motor.move(-60);
+    pros::delay(300);
+    left_bar_motor.move_absolute(500, 150);
+    right_bar_motor.move_absolute(500, 150);
+    chassis.moveToPoint(-52.61, 77.57, 2500, {.maxSpeed = 95});
+    chassis.waitUntilDone();
+    pros::delay(250);
+    claw_motor.move(35);
+    pros::delay(300);
+    claw_motor.move_velocity(0);
+    left_bar_motor.move_absolute(0, 150);
+    right_bar_motor.move_absolute(0, 150);
+
+    // ================= 13. RED CROSS (1200,-1200) -> NEUTRAL GOAL (600,-1200) (stack 2) =================
+    chassis.moveToPoint(-53.3, 87.33, 1800, {.maxSpeed = 90});
+    chassis.waitUntilDone();
+    chassis.moveToPoint(-61.86, 92.49, 1500, {.maxSpeed = 70});
+    chassis.waitUntilDone();
+    claw_motor.move(-60);
+    pros::delay(300);
+    left_bar_motor.move_absolute(800, 150);
+    right_bar_motor.move_absolute(800, 150);
+    chassis.moveToPoint(-57.77, 69.01, 2500, {.maxSpeed = 95});
+    chassis.waitUntilDone();
+    chassis.moveToPoint(-52.61, 77.57, 1500, {.maxSpeed = 70});
+    chassis.waitUntilDone();
+    pros::delay(250);
+    claw_motor.move(35);
+    pros::delay(300);
+    claw_motor.move_velocity(0);
+    left_bar_motor.move_absolute(0, 150);
+    right_bar_motor.move_absolute(0, 150);
+
+    // ================= 14. PARK IN THE MIDFIELD (+8) =================
+    chassis.moveToPoint(-55.71, 49.95, 2500, {.maxSpeed = 95});
+    chassis.waitUntilDone();
+
+    // Stop anything that is still moving before the match ends
+    chassis.cancelAllMotions();
+}
