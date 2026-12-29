@@ -1,96 +1,88 @@
-// RED MATCH AUTON - 15 SECONDS - 40 POINT ROUTE (left red quadrant start)
+#include "main.h"
+#include "lemlib/api.hpp"
+
+// The devices are defined once in src/devices.h, which main.cpp includes.
+extern lemlib::Chassis chassis;
+extern pros::Motor claw_motor;
+extern pros::Motor left_bar_motor;
+extern pros::Motor right_bar_motor;
+// ACTIVE TOGGLE: add your toggle motor to src/devices.h (e.g. pros::Motor toggle_motor(8);) and define HAS_TOGGLE_MOTOR
+// #define HAS_TOGGLE_MOTOR
+constexpr int TOGGLE_MS = 1750;   // active toggle time: yellow -> blue -> red lever spin
+
+// RED MATCH AUTON - 15 SECONDS - "REGULAR" - 40 POINT ROUTE (starts AT the LEFT toggle, facing red goal 1 straight)
 //
+// Start: field (-61.5, 0.0) in, heading 148.9 deg. FRAME: chassis.setPose(0, 0, 0) (0 deg = facing red goal 1).
+// ACTIVE TOGGLE at the start (1.75 s) -> left quadrant owned.
+// 40 pts = 3 yellow pins in red goal 1 (30) + the owned neutral goal's own yellow pin in the left quadrant (10).
+// All 3 pins in red goal 1 (-1200,-600) mm, lift 500 / 800 / 1150:
+//   step 1: preload pin            -> score pose (7.08, 31.30), turnToHeading(-117.7)
+//   step 2: wall pin+cup unit just behind goal 1 (-1745,-600) mm (closest pin, 26" away):
+//           lineup (13.94, 33.81) -> pickup (16.56, 24.47) -> reverse -> score (-1.92, 35.36) -> turnToHeading(166.1)
+//   step 3: line pin 1 (-600,-600) mm -> lineup (-37.71, 35.47) -> pickup (-28.00, 37.87) heading 76.1
+//           -> score (7.08, 31.30) -> turnToHeading(-117.7)
 // ROBOT:
 //   Drivetrain : 6-wheel, 2.75" omnis x4 + 2 traction wheels, 4 x blue 11W (200 rpm) -> runs up to 100%
-//   Lift       : DR4B, 2 x red 11W -> 150 rpm
-//   Claw       : 1 x 5.5W red cartridge -> 35 = open / release, -60 = close / grab
+//   Lift       : DR4B, 2 x red 11W -> 180 rpm in the code (max 4 pins high, lift 500 -> 1500 ticks)
+//   Claw       : 1 x 5.5W red cartridge -> 35 = open / release, -60 = close / grab (takes pin + cup together)
+//   Toggle     : ACTIVE toggle with a motor lever -> 1.75 s per toggle, robot parked at the toggle (pros::delay(1750))
 //
-// START: robot is in the LEFT (red) quadrant, away from the loader, facing straight +Y.
-// Red goal 1 (-1200, -600) mm is to the robot's FRONT-LEFT.
-// FRAME: chassis.setPose(0, 0, 0). (0, 0) = robot centre at the start, 0 deg = +Y.
-// Field anchor (official Override GPS, mm, origin = field centre):
-//   start pose         = (-914, -813) mm -> field inches (-36.0, -32.0), heading 0 deg
-//                          (robot frame = field frame shifted by the start, no rotation)
-//   yellow pin on line = (-600, -600)   mm -> robot frame (12.38, 8.38)
-//   red goal 2 (brown) = (-600, -1200)  mm -> robot frame (12.38, -15.24)
-//   bottom toggle      = (0, -1780)     mm -> robot frame (36.0, -38.08), push pose (36.0, -30.0)
-//   bottom wall column = (-600, -1745)  mm -> robot frame (12.38, -36.7), pickup pose (12.38, -28.7)
-// Goal 2 and the bottom wall column are on ONE straight north-south line (x = 12.38), so every
-// wall cycle is: forward south to the column -> grab -> reverse north to the goal -> release.
-// 4 pins: pin on line + 3 from the wall column = 4 x 10 pts (bottom toggle owned) = 40 pts
 void autonomous() {
     chassis.setPose(0, 0, 0);
 
-    // ================= 1. YELLOW PIN ON LINE -> RED GOAL 2 (yellow pin half 1) =================
-    chassis.moveToPoint(5.75, 3.89, 1800, {.maxSpeed = 95});   // intake stop: 8" short of the pin
-    chassis.waitUntilDone();
-    claw_motor.move(-60);
-    pros::delay(300);
+    // ---- ACTIVE TOGGLE (motor-driven lever, 1.75 s = TOGGLE_MS) ----
+#ifdef HAS_TOGGLE_MOTOR
+    toggle_motor.move(60);
+#endif
+    pros::delay(TOGGLE_MS);
+#ifdef HAS_TOGGLE_MOTOR
+    toggle_motor.move_velocity(0);
+#endif
     left_bar_motor.move_absolute(500, 150);
     right_bar_motor.move_absolute(500, 150);
-    chassis.moveToPoint(12.38, -7.24, 1500, {.maxSpeed = 95}); // score pose north of the goal
+    chassis.moveToPoint(7.08, 31.3, 1800, {.maxSpeed = 95});
     chassis.waitUntilDone();
-    chassis.turnToHeading(180, 800);                           // face south, claw over the goal
+    chassis.turnToHeading(-117.7, 900);
     chassis.waitUntilDone();
-    pros::delay(200);  // let the lift finish rising
+    pros::delay(150);
     claw_motor.move(35);
-    pros::delay(300);
+    pros::delay(180);
     claw_motor.move_velocity(0);
     left_bar_motor.move_absolute(0, 150);
     right_bar_motor.move_absolute(0, 150);
-
-    // ================= 2. PUSH THE BOTTOM TOGGLE (so the goal counts) =================
-    chassis.moveToPoint(36.0, -18.0, 2000, {.maxSpeed = 100});
+    chassis.moveToPoint(13.94, 33.81, 1400, {.maxSpeed = 95});
     chassis.waitUntilDone();
-    chassis.moveToPoint(36.0, -30.0, 1200, {.maxSpeed = 70});  // 8" from the bottom toggle
-    chassis.waitUntilDone();
-
-    // ================= 3. BOTTOM WALL COLUMN -> RED GOAL 2 (yellow pin half 2) =================
-    chassis.moveToPoint(12.38, -18.7, 2000, {.maxSpeed = 100}); // lineup north of the column
-    chassis.waitUntilDone();
-    chassis.moveToPoint(12.38, -28.7, 1500, {.maxSpeed = 80});  // pickup pose, facing south
+    chassis.moveToPoint(16.56, 24.47, 1400, {.maxSpeed = 85});
     chassis.waitUntilDone();
     claw_motor.move(-60);
-    pros::delay(300);
+    pros::delay(180);
     left_bar_motor.move_absolute(800, 150);
     right_bar_motor.move_absolute(800, 150);
-    chassis.moveToPoint(12.38, -7.24, 1800, {.forwards = false, .maxSpeed = 100});
+    chassis.moveToPoint(-1.92, 35.36, 1800, {.forwards = false, .maxSpeed = 100});
     chassis.waitUntilDone();
-    pros::delay(200);
+    chassis.turnToHeading(166.1, 700);
+    chassis.waitUntilDone();
+    pros::delay(150);
     claw_motor.move(35);
-    pros::delay(300);
+    pros::delay(180);
     claw_motor.move_velocity(0);
     left_bar_motor.move_absolute(0, 150);
     right_bar_motor.move_absolute(0, 150);
-
-    // ================= 4. BOTTOM WALL COLUMN -> RED GOAL 2 (yellow pin half 3) =================
-    chassis.moveToPoint(12.38, -28.7, 1800, {.maxSpeed = 100});
+    chassis.moveToPoint(-37.71, 35.47, 2400, {.maxSpeed = 100});
+    chassis.waitUntilDone();
+    chassis.moveToPoint(-28, 37.87, 1300, {.maxSpeed = 85});
     chassis.waitUntilDone();
     claw_motor.move(-60);
-    pros::delay(300);
+    pros::delay(180);
     left_bar_motor.move_absolute(1150, 150);
     right_bar_motor.move_absolute(1150, 150);
-    chassis.moveToPoint(12.38, -7.24, 1800, {.forwards = false, .maxSpeed = 100});
+    chassis.moveToPoint(7.08, 31.3, 2200, {.maxSpeed = 95});
     chassis.waitUntilDone();
-    pros::delay(200);
+    chassis.turnToHeading(-117.7, 900);
+    chassis.waitUntilDone();
+    pros::delay(150);
     claw_motor.move(35);
-    pros::delay(300);
-    claw_motor.move_velocity(0);
-    left_bar_motor.move_absolute(0, 150);
-    right_bar_motor.move_absolute(0, 150);
-
-    // ================= 5. BOTTOM WALL COLUMN -> RED GOAL 2 (yellow pin half 4) =================
-    chassis.moveToPoint(12.38, -28.7, 1800, {.maxSpeed = 100});
-    chassis.waitUntilDone();
-    claw_motor.move(-60);
-    pros::delay(300);
-    left_bar_motor.move_absolute(1500, 150);
-    right_bar_motor.move_absolute(1500, 150);
-    chassis.moveToPoint(12.38, -7.24, 1800, {.forwards = false, .maxSpeed = 100});
-    chassis.waitUntilDone();
-    pros::delay(200);
-    claw_motor.move(35);
-    pros::delay(300);
+    pros::delay(180);
     claw_motor.move_velocity(0);
     left_bar_motor.move_absolute(0, 150);
     right_bar_motor.move_absolute(0, 150);
