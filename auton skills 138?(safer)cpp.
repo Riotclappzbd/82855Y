@@ -1,0 +1,284 @@
+#include "main.h"
+#include "lemlib/api.hpp"
+
+// The devices are defined once in src/devices.h, which main.cpp includes.
+extern lemlib::Chassis chassis;
+extern pros::Motor claw_motor;
+extern pros::Motor left_bar_motor;
+extern pros::Motor right_bar_motor;
+// ACTIVE TOGGLE: add your toggle motor to src/devices.h (e.g. pros::Motor toggle_motor(8);) and define HAS_TOGGLE_MOTOR
+// #define HAS_TOGGLE_MOTOR
+constexpr int TOGGLE_MS = 1750;   // active toggle time: yellow -> blue -> red lever spin
+
+// RED SKILLS AUTON - 60 SECONDS - 138 POINT ROUTE (SAFER / SLOWER-BOT VERSION)
+//
+// 148 route MINUS the 3rd neutral-goal unit (left wall pin -1745,-600): neutral goal (-1200,600) = p c p = 20 instead of 30.
+// Frees ~4.7 s -> 138 still completes at ~55 s on the fast bot preset, so it survives a slower, less-tuned robot (~90% repeatable).
+// FRAME: chassis.setPose(0, 0, 0) at the LEFT TOGGLE start (field (-61.5, 0.0) in, 148.9 deg), 0 deg = facing red goal 1.
+// ACTIVE TOGGLES: left toggle at the start + bottom toggle at (-11.62, 85.43) (1.75 s each, robot parked at the toggle).
+// A) RED GOAL 1 (-1200,-600) [brown]: preload p -> line(-600,-600) -> line(-1200,-1200) -> loader -> p c p c p c p = 40
+// B) RED GOAL 2 (-600,-1200) [white]: bare loader p -> bottom toggle -> bottom wall unit (-600,-1745) -> 2 loader -> p c p c p c p = 40
+// E) NEUTRAL (-1200,600) [left quadrant, owned]: bare loader p -> left wall unit (-1745,600) -> p c p = 20
+// C) MIDDLE (0,0): bare loader p = 10
+// D) line (600,600) & (1200,1200) -> MIDDLE: p c p c p = 30, PARK +8  ->  TOTAL 138
+// ROBOT:
+//   Drivetrain : 6-wheel, 2.75" omnis x4 + 2 traction wheels, 4 x blue 11W (200 rpm) -> runs up to 100%
+//   Lift       : DR4B, 2 x red 11W -> 180 rpm in the code (max 4 pins high, lift 500 -> 1500 ticks)
+//   Claw       : 1 x 5.5W red cartridge -> 35 = open / release, -60 = close / grab (takes pin + cup together)
+//   Toggle     : ACTIVE toggle with a motor lever -> 1.75 s per toggle, robot parked at the toggle (pros::delay(1750))
+//
+void autonomous() {
+    chassis.setPose(0, 0, 0);
+
+    // ---- ACTIVE TOGGLE (motor-driven lever, 1.75 s = TOGGLE_MS) ----
+#ifdef HAS_TOGGLE_MOTOR
+    toggle_motor.move(60);
+#endif
+    pros::delay(TOGGLE_MS);
+#ifdef HAS_TOGGLE_MOTOR
+    toggle_motor.move_velocity(0);
+#endif
+    chassis.moveToPoint(2.6, -1.6, 1200, {.maxSpeed = 35});
+    chassis.waitUntilDone();
+    left_bar_motor.move_absolute(500, 180);
+    right_bar_motor.move_absolute(500, 180);
+    chassis.moveToPoint(17.71, 36.87, 2200, {.maxSpeed = 100});
+    chassis.waitUntilDone();
+    chassis.moveToPoint(7.08, 31.3, 1600, {.maxSpeed = 60});
+    chassis.waitUntilDone();
+    pros::delay(90);
+    claw_motor.move(35);
+    pros::delay(90);
+    claw_motor.move_velocity(0);
+    left_bar_motor.move_absolute(0, 180);
+    right_bar_motor.move_absolute(0, 180);
+    chassis.moveToPoint(-37.71, 35.47, 2600, {.maxSpeed = 100});
+    chassis.waitUntilDone();
+    chassis.moveToPoint(-28, 37.87, 1300, {.maxSpeed = 85});
+    chassis.waitUntilDone();
+    claw_motor.move(-60);
+    pros::delay(10);
+    left_bar_motor.move_absolute(800, 180);
+    right_bar_motor.move_absolute(800, 180);
+    chassis.moveToPoint(7.08, 31.3, 2000, {.maxSpeed = 100});
+    chassis.waitUntilDone();
+    chassis.turnToHeading(-117.7, 1500);
+    chassis.waitUntilDone();
+    pros::delay(10);
+    claw_motor.move(35);
+    pros::delay(10);
+    claw_motor.move_velocity(0);
+    left_bar_motor.move_absolute(0, 180);
+    right_bar_motor.move_absolute(0, 180);
+    chassis.moveToPoint(-5.28, 43.5, 1600, {.maxSpeed = 100});
+    chassis.waitUntilDone();
+    chassis.moveToPoint(4.43, 45.9, 1300, {.maxSpeed = 85});
+    chassis.waitUntilDone();
+    claw_motor.move(-60);
+    pros::delay(10);
+    left_bar_motor.move_absolute(1150, 180);
+    right_bar_motor.move_absolute(1150, 180);
+    chassis.moveToPoint(7.08, 31.3, 1600, {.maxSpeed = 85});
+    chassis.waitUntilDone();
+    chassis.turnToHeading(-117.7, 1500);
+    chassis.waitUntilDone();
+    pros::delay(10);
+    claw_motor.move(35);
+    pros::delay(10);
+    claw_motor.move_velocity(0);
+    left_bar_motor.move_absolute(0, 180);
+    right_bar_motor.move_absolute(0, 180);
+    chassis.moveToPoint(20.87, 55.94, 2000, {.maxSpeed = 100});
+    chassis.waitUntilDone();
+    chassis.moveToPoint(29.44, 50.78, 1300, {.maxSpeed = 85});
+    chassis.waitUntilDone();
+    claw_motor.move(-60);
+    pros::delay(10);
+    left_bar_motor.move_absolute(1500, 180);
+    right_bar_motor.move_absolute(1500, 180);
+    chassis.moveToPoint(7.08, 31.3, 2400, {.forwards = false, .maxSpeed = 90});
+    chassis.waitUntilDone();
+    chassis.turnToHeading(-117.7, 1400);
+    chassis.waitUntilDone();
+    pros::delay(10);
+    claw_motor.move(35);
+    pros::delay(10);
+    claw_motor.move_velocity(0);
+    left_bar_motor.move_absolute(0, 180);
+    right_bar_motor.move_absolute(0, 180);
+    chassis.moveToPoint(20.87, 55.94, 2000, {.maxSpeed = 100});
+    chassis.waitUntilDone();
+    chassis.moveToPoint(29.44, 50.78, 1300, {.maxSpeed = 85});
+    chassis.waitUntilDone();
+    claw_motor.move(-60);
+    pros::delay(10);
+    left_bar_motor.move_absolute(500, 180);
+    right_bar_motor.move_absolute(500, 180);
+    chassis.moveToPoint(-0.37, 57.7, 2200, {.maxSpeed = 95});
+    chassis.waitUntilDone();
+    chassis.turnToHeading(-73.2, 500);
+    chassis.waitUntilDone();
+    pros::delay(10);
+    claw_motor.move(35);
+    pros::delay(10);
+    claw_motor.move_velocity(0);
+    left_bar_motor.move_absolute(0, 180);
+    right_bar_motor.move_absolute(0, 180);
+    chassis.moveToPoint(-6.25, 62.97, 2200, {.maxSpeed = 100});
+    chassis.waitUntilDone();
+    chassis.moveToPoint(-1.08, 71.54, 1300, {.maxSpeed = 85});
+    chassis.waitUntilDone();
+    claw_motor.move(-60);
+    pros::delay(10);
+    left_bar_motor.move_absolute(800, 180);
+    right_bar_motor.move_absolute(800, 180);
+    chassis.moveToPoint(-11.62, 85.43, 1400, {.maxSpeed = 90});
+    chassis.waitUntilDone();
+    // ---- ACTIVE TOGGLE (motor-driven lever, 1.75 s = TOGGLE_MS) ----
+#ifdef HAS_TOGGLE_MOTOR
+    toggle_motor.move(60);
+#endif
+    pros::delay(TOGGLE_MS);
+#ifdef HAS_TOGGLE_MOTOR
+    toggle_motor.move_velocity(0);
+#endif
+    chassis.moveToPoint(-0.37, 57.7, 1900, {.maxSpeed = 95});
+    chassis.waitUntilDone();
+    chassis.turnToHeading(-73.2, 1400);
+    chassis.waitUntilDone();
+    pros::delay(10);
+    claw_motor.move(35);
+    pros::delay(10);
+    claw_motor.move_velocity(0);
+    left_bar_motor.move_absolute(0, 180);
+    right_bar_motor.move_absolute(0, 180);
+    chassis.moveToPoint(20.87, 55.94, 1600, {.maxSpeed = 95});
+    chassis.waitUntilDone();
+    chassis.moveToPoint(29.44, 50.78, 1300, {.maxSpeed = 85});
+    chassis.waitUntilDone();
+    claw_motor.move(-60);
+    pros::delay(10);
+    left_bar_motor.move_absolute(1150, 180);
+    right_bar_motor.move_absolute(1150, 180);
+    chassis.moveToPoint(-0.37, 57.7, 1900, {.maxSpeed = 95});
+    chassis.waitUntilDone();
+    chassis.turnToHeading(-73.2, 500);
+    chassis.waitUntilDone();
+    pros::delay(10);
+    claw_motor.move(35);
+    pros::delay(10);
+    claw_motor.move_velocity(0);
+    left_bar_motor.move_absolute(0, 180);
+    right_bar_motor.move_absolute(0, 180);
+    chassis.moveToPoint(20.87, 55.94, 1600, {.maxSpeed = 95});
+    chassis.waitUntilDone();
+    chassis.moveToPoint(29.44, 50.78, 1300, {.maxSpeed = 85});
+    chassis.waitUntilDone();
+    claw_motor.move(-60);
+    pros::delay(10);
+    left_bar_motor.move_absolute(1500, 180);
+    right_bar_motor.move_absolute(1500, 180);
+    chassis.moveToPoint(-0.37, 57.7, 1900, {.maxSpeed = 95});
+    chassis.waitUntilDone();
+    chassis.turnToHeading(-73.2, 500);
+    chassis.waitUntilDone();
+    pros::delay(10);
+    claw_motor.move(35);
+    pros::delay(10);
+    claw_motor.move_velocity(0);
+    left_bar_motor.move_absolute(0, 180);
+    right_bar_motor.move_absolute(0, 180);
+    chassis.moveToPoint(20.87, 55.94, 1600, {.maxSpeed = 95});
+    chassis.waitUntilDone();
+    chassis.moveToPoint(29.44, 50.78, 1300, {.maxSpeed = 85});
+    chassis.waitUntilDone();
+    claw_motor.move(-60);
+    pros::delay(10);
+    left_bar_motor.move_absolute(500, 180);
+    right_bar_motor.move_absolute(500, 180);
+    chassis.moveToPoint(-17.56, -16.99, 4400, {.maxSpeed = 100});
+    chassis.waitUntilDone();
+    chassis.turnToHeading(-58.9, 1600);
+    chassis.waitUntilDone();
+    pros::delay(10);
+    claw_motor.move(35);
+    pros::delay(10);
+    claw_motor.move_velocity(0);
+    left_bar_motor.move_absolute(0, 180);
+    right_bar_motor.move_absolute(0, 180);
+    chassis.moveToPoint(-21.45, -14.65, 1200, {.maxSpeed = 90});
+    chassis.waitUntilDone();
+    chassis.moveToPoint(-12.89, -19.81, 1300, {.maxSpeed = 85});
+    chassis.waitUntilDone();
+    claw_motor.move(-60);
+    pros::delay(10);
+    left_bar_motor.move_absolute(800, 180);
+    right_bar_motor.move_absolute(800, 180);
+    chassis.moveToPoint(-17.56, -16.99, 1200, {.forwards = false, .maxSpeed = 80});
+    chassis.waitUntilDone();
+    chassis.turnToHeading(-58.9, 1000);
+    chassis.waitUntilDone();
+    pros::delay(10);
+    claw_motor.move(35);
+    pros::delay(10);
+    claw_motor.move_velocity(0);
+    left_bar_motor.move_absolute(0, 180);
+    right_bar_motor.move_absolute(0, 180);
+    chassis.moveToPoint(20.87, 55.94, 3600, {.maxSpeed = 100});
+    chassis.waitUntilDone();
+    chassis.moveToPoint(29.44, 50.78, 1300, {.maxSpeed = 85});
+    chassis.waitUntilDone();
+    claw_motor.move(-60);
+    pros::delay(10);
+    left_bar_motor.move_absolute(500, 180);
+    right_bar_motor.move_absolute(500, 180);
+    chassis.moveToPoint(-56.79, 24.92, 4400, {.maxSpeed = 100});
+    chassis.waitUntilDone();
+    chassis.turnToHeading(31.1, 1300);
+    chassis.waitUntilDone();
+    pros::delay(10);
+    claw_motor.move(35);
+    pros::delay(10);
+    claw_motor.move_velocity(0);
+    left_bar_motor.move_absolute(0, 180);
+    right_bar_motor.move_absolute(0, 180);
+    chassis.moveToPoint(-67.61, 28.06, 1600, {.maxSpeed = 90});
+    chassis.waitUntilDone();
+    chassis.moveToPoint(-77.32, 25.66, 1300, {.maxSpeed = 70});
+    chassis.waitUntilDone();
+    claw_motor.move(-60);
+    pros::delay(10);
+    left_bar_motor.move_absolute(800, 180);
+    right_bar_motor.move_absolute(800, 180);
+    chassis.moveToPoint(-56.79, 24.92, 1800, {.maxSpeed = 95});
+    chassis.waitUntilDone();
+    chassis.turnToHeading(31.1, 800);
+    chassis.waitUntilDone();
+    pros::delay(10);
+    claw_motor.move(35);
+    pros::delay(10);
+    claw_motor.move_velocity(0);
+    left_bar_motor.move_absolute(0, 180);
+    right_bar_motor.move_absolute(0, 180);
+    chassis.moveToPoint(-100.04, 20.04, 2400, {.maxSpeed = 100});
+    chassis.waitUntilDone();
+    chassis.moveToPoint(-109.75, 17.64, 1300, {.maxSpeed = 70});
+    chassis.waitUntilDone();
+    claw_motor.move(-60);
+    pros::delay(10);
+    left_bar_motor.move_absolute(1150, 180);
+    right_bar_motor.move_absolute(1150, 180);
+    chassis.moveToPoint(-56.79, 24.92, 2200, {.maxSpeed = 100});
+    chassis.waitUntilDone();
+    chassis.turnToHeading(31.1, 800);
+    chassis.waitUntilDone();
+    pros::delay(10);
+    claw_motor.move(35);
+    pros::delay(10);
+    claw_motor.move_velocity(0);
+    left_bar_motor.move_absolute(0, 180);
+    right_bar_motor.move_absolute(0, 180);
+
+    // Stop anything that is still moving before driver control starts
+    chassis.cancelAllMotions();
+}
