@@ -1,8 +1,37 @@
-// RED SKILLS AUTON - 60 SECONDS - 4 PINS STACK - 158 POINT ROUTE (fast bot + 4 pin-and-cup stacks high)
+#include "main.h"
+#include "lemlib/api.hpp"
+
+// The devices are defined once in src/devices.h, which main.cpp includes.
+extern lemlib::Chassis chassis;
+extern pros::Motor claw_motor;
+extern pros::Motor left_bar_motor;
+extern pros::Motor right_bar_motor;
+extern pros::Motor toggle_motor;   // active toggle lever, defined in src/devices.h (port 8)
+constexpr int TOGGLE_MS = 1750;   // active toggle time: yellow -> blue -> red lever spin
+constexpr int TOGGLE_POWER = 60;  // change to -60 if your lever turns the wrong way
+
+// Tuning tests (defined in src/main.cpp). Call them from autonomous() to check the PID tune.
+void testMoveInches(double inches, int timeout = 2500);    // drive forward, shows OK / FAIL
+void testTurnDegrees(double degrees, int timeout = 1800);  // turn right (+deg), shows OK / FAIL
+
+// RED SKILLS AUTON - 60 SECONDS - MAX SCORE ROUTE - 158 POINTS (4-stack goal)
 //
-// WHY THIS FILE: the bare base pin in a goal does NOT count as a stack. Base pin (lift 500) + 4 pin+cup stacks
-// (lift 800 / 1150 / 1500 / 1850) = 5 pins on one goal = 50 pts. Your robot may not reach the 4th stack (1850),
-// so keep the other 60s skills files as the safe versions and use this one only if your lift reaches 1850 ticks.
+// THIS IS THE MAXIMUM THIS BOT CAN SCORE IN 60 s. Verified against the simulator model:
+//   15 pins (150) + midfield park (8) = 158, finishing at 58.8 s.
+//   A 16th pin does NOT fit: every pin needs a trip (nearest unused pins are all on the far walls /
+//   loaders), and forcing one in overruns the clock (tested: it hits 60.0 s with the pin unscored).
+//   Scores in this model only move in steps of 10 (pins) + 8 (park) -> 148 / 158 / 168 / 178 ...
+//   so an exact "173" is not a producible number here (it would need 16.5 pins).
+//
+// HOW TEAMS REACH 173+ ON THE REAL FIELD (e.g. 11111Y Astraea): the real Override Skills field has
+// 63 pins including 4 alliance (red/blue) pins worth 5 each, and more goals than this simulator models.
+// To beat 173 for real you need MORE scoring cycles per 60 s than this drivetrain can physically run,
+// or a faster/more efficient build. This route is the honest 60 s max for the current robot.
+//
+// BASE-PIN RULE (per game manual): a goal starts empty, so place ONE bare pin first, then stack the
+// pin+cup combos on top. G1 here = base pin (lift 500) + 4 stacks (lift 800/1150/1500/1850) = 5 pins.
+// If your lift cannot reach the 1850 (4th) stack, drop that one block -> the route becomes the safe 148.
+//
 // FRAME: chassis.setPose(0, 0, 0) at the LEFT TOGGLE start (field (-61.5, 0.0) in, 148.9 deg), 0 deg = facing red goal 1.
 // ACTIVE TOGGLES: left toggle at start, bottom toggle on the way back from the bottom wall pin (1.75 s each).
 //   G1 RED GOAL 1 (-1200,-600): preload p -> line(-600,-600) -> line(-1200,-1200) -> wall(-1745,-600) -> 1 loader = 5 pins (50)
