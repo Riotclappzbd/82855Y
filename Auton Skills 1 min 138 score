@@ -1,0 +1,279 @@
+#include "main.h"
+#include "lemlib/api.hpp"
+
+// The devices are defined once in src/devices.h, which main.cpp includes.
+extern lemlib::Chassis chassis;
+extern pros::Motor claw_motor;
+extern pros::Motor left_bar_motor;
+extern pros::Motor right_bar_motor;
+extern pros::Motor toggle_motor;   // active toggle lever, defined in src/devices.h (port 8)
+constexpr int TOGGLE_MS = 1750;   // active toggle time: yellow -> blue -> red lever spin
+constexpr int TOGGLE_POWER = 60;  // change to -60 if your lever turns the wrong way
+
+// Claw positions, same values as src/main.cpp.
+// If the claw moves the wrong way during a run, swap these two numbers.
+constexpr int CLAW_OPEN = 20;     // claw wide open (release the pin)
+constexpr int CLAW_CLOSED = 185;  // claw closed on a pin (grab)
+constexpr int CLAW_SPEED = 100;   // claw movement speed
+
+// Tuning tests (defined in src/main.cpp). Call them from autonomous() to check the PID tune.
+void testMoveInches(double inches, int timeout = 2500);    // drive forward, shows OK / FAIL
+void testTurnDegrees(double degrees, int timeout = 1800);  // turn right (+deg), shows OK / FAIL
+
+// RED SKILLS AUTON - 60 SECONDS - 138 POINT ROUTE (SAFER / SLOWER-BOT VERSION)
+//
+// 148 route MINUS the 3rd neutral-goal unit (left wall pin -1745,-600): neutral goal (-1200,600) = p c p = 20 instead of 30.
+// Frees ~4.7 s -> 138 still completes at ~55 s on the fast bot preset, so it survives a slower, less-tuned robot (~90% repeatable).
+// FRAME: chassis.setPose(0, 0, 0) at the LEFT TOGGLE start (field (-61.5, 0.0) in, 148.9 deg), 0 deg = facing red goal 1.
+// ACTIVE TOGGLES: left toggle at the start + bottom toggle at (-12.32, 84.28) (1.75 s each, robot parked at the toggle).
+// A) RED GOAL 1 (-1200,-600) [brown]: preload p -> line(-600,-600) -> line(-1200,-1200) -> loader -> p c p c p c p = 40
+// B) RED GOAL 2 (-600,-1200) [white]: bare loader p -> bottom toggle -> bottom wall unit (-600,-1745) -> 2 loader -> p c p c p c p = 40
+// E) NEUTRAL (-1200,600) [left quadrant, owned]: bare loader p -> left wall unit (-1745,600) -> p c p = 20
+// C) MIDDLE (0,0): bare loader p = 10
+// D) line (600,600) & (1200,1200) -> MIDDLE: p c p c p = 30, PARK +10.6  ->  TOTAL 138
+// ROBOT:
+//   Drivetrain : 6-wheel, 2.75" omnis x4 + 2 traction wheels, 4 x blue 11W (200 rpm) -> runs up to 100%
+//   Lift       : DR4B, 2 x red 11W -> 180 rpm in the code (max 4 pins high, lift 500 -> 1500 ticks)
+//   Claw       : 1 x 5.5W red cartridge -> 35 = open / release, -60 = close / grab (takes pin + cup together)
+//   Toggle     : ACTIVE toggle with a motor lever -> 1.75 s per toggle, robot parked at the toggle (pros::delay(1750))
+//
+void autonomous() {
+    chassis.setPose(0, 0, 0);
+
+    // ---- TUNING TESTS: uncomment ONE line and comment out the route below ----
+    // testMoveInches(24);      // drive 24 in forward -> brain + controller show OK / FAIL
+    // testTurnDegrees(90);     // turn 90 deg right  -> brain + controller show OK / FAIL
+    // testTurnDegrees(180);    // turn 180 deg       -> brain + controller show OK / FAIL
+
+    // ---- ACTIVE TOGGLE (motor-driven lever, 1.75 s) ----
+    toggle_motor.move(60);
+    pros::delay(TOGGLE_MS);
+    toggle_motor.move_velocity(0);
+    chassis.moveToPoint(2.65, -1.63, 1200, {.maxSpeed = 35});
+    chassis.waitUntilDone();
+    left_bar_motor.move_absolute(500, 180);
+    right_bar_motor.move_absolute(500, 180);
+    chassis.moveToPoint(18.06, 37.61, 2200, {.maxSpeed = 100});
+    chassis.waitUntilDone();
+    chassis.moveToPoint(9.58, 33.16, 1600, {.maxSpeed = 60});
+    chassis.waitUntilDone();
+    pros::delay(90);
+    claw_motor.move_absolute(CLAW_OPEN, CLAW_SPEED);  // open the claw to release
+    pros::delay(300);  // wait for the claw to finish moving
+    left_bar_motor.move_absolute(0, 180);
+    right_bar_motor.move_absolute(0, 180);
+    chassis.moveToPoint(-38.46, 36.18, 2600, {.maxSpeed = 100});
+    chassis.waitUntilDone();
+    chassis.moveToPoint(-28.56, 38.63, 1300, {.maxSpeed = 85});
+    chassis.waitUntilDone();
+    claw_motor.move_absolute(CLAW_CLOSED, CLAW_SPEED);  // close the claw on the pin
+    pros::delay(300);  // let the jaw seat on the pin before lifting
+    left_bar_motor.move_absolute(800, 180);
+    right_bar_motor.move_absolute(800, 180);
+    chassis.moveToPoint(9.58, 33.16, 2000, {.maxSpeed = 100});
+    chassis.waitUntilDone();
+    chassis.turnToHeading(-117.7, 1500);
+    chassis.waitUntilDone();
+    pros::delay(10);
+    claw_motor.move_absolute(CLAW_OPEN, CLAW_SPEED);  // open the claw to release
+    pros::delay(300);  // wait for the claw to finish moving
+    left_bar_motor.move_absolute(0, 180);
+    right_bar_motor.move_absolute(0, 180);
+    chassis.moveToPoint(-5.39, 44.37, 1600, {.maxSpeed = 100});
+    chassis.waitUntilDone();
+    chassis.moveToPoint(4.52, 46.82, 1300, {.maxSpeed = 85});
+    chassis.waitUntilDone();
+    claw_motor.move_absolute(CLAW_CLOSED, CLAW_SPEED);  // close the claw on the pin
+    pros::delay(300);  // let the jaw seat on the pin before lifting
+    left_bar_motor.move_absolute(1150, 180);
+    right_bar_motor.move_absolute(1150, 180);
+    chassis.moveToPoint(9.58, 33.16, 1600, {.maxSpeed = 85});
+    chassis.waitUntilDone();
+    chassis.turnToHeading(-117.7, 1500);
+    chassis.waitUntilDone();
+    pros::delay(10);
+    claw_motor.move_absolute(CLAW_OPEN, CLAW_SPEED);  // open the claw to release
+    pros::delay(300);  // wait for the claw to finish moving
+    left_bar_motor.move_absolute(0, 180);
+    right_bar_motor.move_absolute(0, 180);
+    chassis.moveToPoint(21.29, 57.06, 2000, {.maxSpeed = 100});
+    chassis.waitUntilDone();
+    chassis.moveToPoint(30.03, 51.80, 1300, {.maxSpeed = 85});
+    chassis.waitUntilDone();
+    claw_motor.move_absolute(CLAW_CLOSED, CLAW_SPEED);  // close the claw on the pin
+    pros::delay(300);  // let the jaw seat on the pin before lifting
+    left_bar_motor.move_absolute(1500, 180);
+    right_bar_motor.move_absolute(1500, 180);
+    chassis.moveToPoint(9.58, 33.16, 2400, {.forwards = false, .maxSpeed = 90});
+    chassis.waitUntilDone();
+    chassis.turnToHeading(-117.7, 1400);
+    chassis.waitUntilDone();
+    pros::delay(10);
+    claw_motor.move_absolute(CLAW_OPEN, CLAW_SPEED);  // open the claw to release
+    pros::delay(300);  // wait for the claw to finish moving
+    left_bar_motor.move_absolute(0, 180);
+    right_bar_motor.move_absolute(0, 180);
+    chassis.moveToPoint(21.29, 57.06, 2000, {.maxSpeed = 100});
+    chassis.waitUntilDone();
+    chassis.moveToPoint(30.03, 51.80, 1300, {.maxSpeed = 85});
+    chassis.waitUntilDone();
+    claw_motor.move_absolute(CLAW_CLOSED, CLAW_SPEED);  // close the claw on the pin
+    pros::delay(300);  // let the jaw seat on the pin before lifting
+    left_bar_motor.move_absolute(500, 180);
+    right_bar_motor.move_absolute(500, 180);
+    chassis.moveToPoint(2.15, 58.09, 2200, {.maxSpeed = 95});
+    chassis.waitUntilDone();
+    chassis.turnToHeading(-73.2, 500);
+    chassis.waitUntilDone();
+    pros::delay(10);
+    claw_motor.move_absolute(CLAW_OPEN, CLAW_SPEED);  // open the claw to release
+    pros::delay(300);  // wait for the claw to finish moving
+    left_bar_motor.move_absolute(0, 180);
+    right_bar_motor.move_absolute(0, 180);
+    chassis.moveToPoint(-2.26, 71.05, 2200, {.maxSpeed = 100});
+    chassis.waitUntilDone();
+    chassis.moveToPoint(-1.10, 72.97, 1300, {.maxSpeed = 85});
+    chassis.waitUntilDone();
+    claw_motor.move_absolute(CLAW_CLOSED, CLAW_SPEED);  // close the claw on the pin
+    pros::delay(300);  // let the jaw seat on the pin before lifting
+    left_bar_motor.move_absolute(800, 180);
+    right_bar_motor.move_absolute(800, 180);
+    chassis.moveToPoint(-12.57, 85.97, 1400, {.maxSpeed = 90});
+    chassis.waitUntilDone();
+    // ---- ACTIVE TOGGLE (motor-driven lever, 1.75 s) ----
+    toggle_motor.move(60);
+    pros::delay(TOGGLE_MS);
+    toggle_motor.move_velocity(0);
+    chassis.moveToPoint(2.15, 58.09, 1900, {.maxSpeed = 95});
+    chassis.waitUntilDone();
+    chassis.turnToHeading(-73.2, 1400);
+    chassis.waitUntilDone();
+    pros::delay(10);
+    claw_motor.move_absolute(CLAW_OPEN, CLAW_SPEED);  // open the claw to release
+    pros::delay(300);  // wait for the claw to finish moving
+    left_bar_motor.move_absolute(0, 180);
+    right_bar_motor.move_absolute(0, 180);
+    chassis.moveToPoint(21.29, 57.06, 1600, {.maxSpeed = 95});
+    chassis.waitUntilDone();
+    chassis.moveToPoint(30.03, 51.80, 1300, {.maxSpeed = 85});
+    chassis.waitUntilDone();
+    claw_motor.move_absolute(CLAW_CLOSED, CLAW_SPEED);  // close the claw on the pin
+    pros::delay(300);  // let the jaw seat on the pin before lifting
+    left_bar_motor.move_absolute(1150, 180);
+    right_bar_motor.move_absolute(1150, 180);
+    chassis.moveToPoint(2.15, 58.09, 1900, {.maxSpeed = 95});
+    chassis.waitUntilDone();
+    chassis.turnToHeading(-73.2, 500);
+    chassis.waitUntilDone();
+    pros::delay(10);
+    claw_motor.move_absolute(CLAW_OPEN, CLAW_SPEED);  // open the claw to release
+    pros::delay(300);  // wait for the claw to finish moving
+    left_bar_motor.move_absolute(0, 180);
+    right_bar_motor.move_absolute(0, 180);
+    chassis.moveToPoint(21.29, 57.06, 1600, {.maxSpeed = 95});
+    chassis.waitUntilDone();
+    chassis.moveToPoint(30.03, 51.80, 1300, {.maxSpeed = 85});
+    chassis.waitUntilDone();
+    claw_motor.move_absolute(CLAW_CLOSED, CLAW_SPEED);  // close the claw on the pin
+    pros::delay(300);  // let the jaw seat on the pin before lifting
+    left_bar_motor.move_absolute(1500, 180);
+    right_bar_motor.move_absolute(1500, 180);
+    chassis.moveToPoint(2.15, 58.09, 1900, {.maxSpeed = 95});
+    chassis.waitUntilDone();
+    chassis.turnToHeading(-73.2, 500);
+    chassis.waitUntilDone();
+    pros::delay(10);
+    claw_motor.move_absolute(CLAW_OPEN, CLAW_SPEED);  // open the claw to release
+    pros::delay(300);  // wait for the claw to finish moving
+    left_bar_motor.move_absolute(0, 180);
+    right_bar_motor.move_absolute(0, 180);
+    chassis.moveToPoint(21.29, 57.06, 1600, {.maxSpeed = 95});
+    chassis.waitUntilDone();
+    chassis.moveToPoint(30.03, 51.80, 1300, {.maxSpeed = 85});
+    chassis.waitUntilDone();
+    claw_motor.move_absolute(CLAW_CLOSED, CLAW_SPEED);  // close the claw on the pin
+    pros::delay(300);  // let the jaw seat on the pin before lifting
+    left_bar_motor.move_absolute(500, 180);
+    right_bar_motor.move_absolute(500, 180);
+    chassis.moveToPoint(-15.64, -18.70, 4400, {.maxSpeed = 100});
+    chassis.waitUntilDone();
+    chassis.turnToHeading(-58.9, 1600);
+    chassis.waitUntilDone();
+    pros::delay(10);
+    claw_motor.move_absolute(CLAW_OPEN, CLAW_SPEED);  // open the claw to release
+    pros::delay(300);  // wait for the claw to finish moving
+    left_bar_motor.move_absolute(0, 180);
+    right_bar_motor.move_absolute(0, 180);
+    chassis.moveToPoint(-15.07, -19.04, 1200, {.maxSpeed = 90});
+    chassis.waitUntilDone();
+    chassis.moveToPoint(-13.15, -20.21, 1300, {.maxSpeed = 85});
+    chassis.waitUntilDone();
+    claw_motor.move_absolute(CLAW_CLOSED, CLAW_SPEED);  // close the claw on the pin
+    pros::delay(300);  // let the jaw seat on the pin before lifting
+    left_bar_motor.move_absolute(800, 180);
+    right_bar_motor.move_absolute(800, 180);
+    chassis.moveToPoint(-15.64, -18.70, 1200, {.forwards = false, .maxSpeed = 80});
+    chassis.waitUntilDone();
+    chassis.turnToHeading(-58.9, 1000);
+    chassis.waitUntilDone();
+    pros::delay(10);
+    claw_motor.move_absolute(CLAW_OPEN, CLAW_SPEED);  // open the claw to release
+    pros::delay(300);  // wait for the claw to finish moving
+    left_bar_motor.move_absolute(0, 180);
+    right_bar_motor.move_absolute(0, 180);
+    chassis.moveToPoint(21.29, 57.06, 3600, {.maxSpeed = 100});
+    chassis.waitUntilDone();
+    chassis.moveToPoint(30.03, 51.80, 1300, {.maxSpeed = 85});
+    chassis.waitUntilDone();
+    claw_motor.move_absolute(CLAW_CLOSED, CLAW_SPEED);  // close the claw on the pin
+    pros::delay(300);  // let the jaw seat on the pin before lifting
+    left_bar_motor.move_absolute(500, 180);
+    right_bar_motor.move_absolute(500, 180);
+    chassis.moveToPoint(-59.30, 23.14, 4400, {.maxSpeed = 100});
+    chassis.waitUntilDone();
+    chassis.turnToHeading(31.1, 1300);
+    chassis.waitUntilDone();
+    pros::delay(10);
+    claw_motor.move_absolute(CLAW_OPEN, CLAW_SPEED);  // open the claw to release
+    pros::delay(300);  // wait for the claw to finish moving
+    left_bar_motor.move_absolute(0, 180);
+    right_bar_motor.move_absolute(0, 180);
+    chassis.moveToPoint(-68.96, 28.62, 1600, {.maxSpeed = 90});
+    chassis.waitUntilDone();
+    chassis.moveToPoint(-78.87, 26.17, 1300, {.maxSpeed = 70});
+    chassis.waitUntilDone();
+    claw_motor.move_absolute(CLAW_CLOSED, CLAW_SPEED);  // close the claw on the pin
+    pros::delay(300);  // let the jaw seat on the pin before lifting
+    left_bar_motor.move_absolute(800, 180);
+    right_bar_motor.move_absolute(800, 180);
+    chassis.moveToPoint(-59.30, 23.14, 1800, {.maxSpeed = 95});
+    chassis.waitUntilDone();
+    chassis.turnToHeading(31.1, 800);
+    chassis.waitUntilDone();
+    pros::delay(10);
+    claw_motor.move_absolute(CLAW_OPEN, CLAW_SPEED);  // open the claw to release
+    pros::delay(300);  // wait for the claw to finish moving
+    left_bar_motor.move_absolute(0, 180);
+    right_bar_motor.move_absolute(0, 180);
+    chassis.moveToPoint(-102.04, 20.44, 2400, {.maxSpeed = 100});
+    chassis.waitUntilDone();
+    chassis.moveToPoint(-111.95, 17.99, 1300, {.maxSpeed = 70});
+    chassis.waitUntilDone();
+    claw_motor.move_absolute(CLAW_CLOSED, CLAW_SPEED);  // close the claw on the pin
+    pros::delay(300);  // let the jaw seat on the pin before lifting
+    left_bar_motor.move_absolute(1150, 180);
+    right_bar_motor.move_absolute(1150, 180);
+    chassis.moveToPoint(-59.30, 23.14, 2200, {.maxSpeed = 100});
+    chassis.waitUntilDone();
+    chassis.turnToHeading(31.1, 800);
+    chassis.waitUntilDone();
+    pros::delay(10);
+    claw_motor.move_absolute(CLAW_OPEN, CLAW_SPEED);  // open the claw to release
+    pros::delay(300);  // wait for the claw to finish moving
+    left_bar_motor.move_absolute(0, 180);
+    right_bar_motor.move_absolute(0, 180);
+
+    // Stop anything that is still moving before driver control starts
+    chassis.cancelAllMotions();
+}
+
